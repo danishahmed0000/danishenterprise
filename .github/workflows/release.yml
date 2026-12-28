@@ -1,0 +1,35 @@
+name: release
+on:
+  push:
+    tags: ["*/v*.*.*"]          # example: contact-carrier/v1.0.0
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production     # add required reviewers in repository settings
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - name: Tag must be on main and match the skill version
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          python - <<'PY'
+          import os, sys
+          sys.path.insert(0, "tools")
+          from common import read_skill, skill_dirs
+          name, version = os.environ["GITHUB_REF_NAME"].rsplit("/v", 1)
+          found = {d.name: read_skill(d / "SKILL.md")[0]["metadata"]["version"] for d in skill_dirs()}
+          sys.exit(None if found.get(name) == version else f"{name} is at {found.get(name)}, tag says {version}")
+          PY
+      - name: Release checks
+        run: python tools/validate.py --release "${GITHUB_REF_NAME%/v*}"
+      - run: python tools/publish.py
+      - name: Keep the packages with the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tar -czf packages.tar.gz dist
+          gh release create "$GITHUB_REF_NAME" packages.tar.gz --generate-notes

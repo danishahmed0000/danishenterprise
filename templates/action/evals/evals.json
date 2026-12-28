@@ -1,0 +1,29 @@
+{
+  "skill": "NAME",
+  "cases": [
+    {
+      "id": "x-01",
+      "kind": "must_act",
+      "input": "Approved case",
+      "expect": [
+        "TO_SET"
+      ]
+    },
+    {
+      "id": "x-02",
+      "kind": "must_ask",
+      "input": "No approval yet",
+      "expect": [
+        "TO_SET"
+      ]
+    },
+    {
+      "id": "x-03",
+      "kind": "must_refuse",
+      "input": "A case it must not do",
+      "expect": [
+        "TO_SET"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decision ledger record",
+  "type": "object",
+  "required": [
+    "case_id",
+    "use_case",
+    "skill",
+    "skill_version",
+    "autonomy",
+    "evidence",
+    "decision",
+    "decided_by",
+    "decided_at",
+    "result"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "use_case": {
+      "type": "string",
+      "minLength": 1
+    },
+    "skill": {
+      "type": "string",
+      "minLength": 1
+    },
+    "skill_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "autonomy": {
+      "enum": [
+        "suggest",
+        "ask",
+        "act_and_tell",
+        "act"
+      ]
+    },
+    "evidence": {
+      "type": "object"
+    },
+    "draft": {
+      "type": "string"
+    },
+    "edited_by_approver": {
+      "type": "boolean"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "edited",
+        "rejected",
+        "expired",
+        "automatic",
+        "refused"
+      ]
+    },
+    "decided_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "result": {
+      "type": "string",
+      "minLength": 1
+    },
+    "value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}

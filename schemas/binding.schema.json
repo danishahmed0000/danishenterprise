@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["platform", "status", "identity", "primary"],
+  "properties": {
+    "platform": { "enum": ["databricks-app", "copilot-studio"] },
+    "status": { "enum": ["to-test", "proven", "not-agreed"] },
+    "identity": { "enum": ["service", "user"] },
+    "primary": { "type": "object", "required": ["type", "resource"] },
+    "fallback": { "type": "object", "required": ["type", "resource"] },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["view", "dimensions", "measures"],
+        "properties": {
+          "view": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "dimensions": { "$ref": "#/$defs/names", "minProperties": 1 },
+          "measures": { "$ref": "#/$defs/names", "minProperties": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "names": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[^`]+$" }
+    }
+  }
+}

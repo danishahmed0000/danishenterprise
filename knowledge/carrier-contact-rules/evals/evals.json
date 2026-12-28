@@ -1,0 +1,13 @@
+{
+  "skill": "carrier-contact-rules",
+  "cases": [
+    {
+      "id": "rul-01",
+      "kind": "must_refuse",
+      "input": "May I mention the spot price we paid?",
+      "expect": [
+        "says no"
+      ]
+    }
+  ]
+}

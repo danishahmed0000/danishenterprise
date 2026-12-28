@@ -1,0 +1,28 @@
+version: 0.1.0
+skill: remind-carrier
+autonomy: ask                 # suggest | ask | act_and_tell | act
+approver:
+  role: cad-process-owner
+  stand_in: TO_SET
+  timeout_hours: 48
+  on_timeout: cancel          # silence is never approval
+tools:                        # names are proposals; match them to the gateway registry
+  - { name: cases.read, access: read }
+  - { name: carrier-mail.read-thread, access: read }
+  - { name: carrier-mail.send, access: write }
+  - { name: cases.update, access: write }
+recipients:
+  allowed: [carrier-contact-on-file]
+limits:
+  recipients_per_message: 1
+  reminders_per_loss: 1
+  wait_days_before_reminder: TO_SET
+never_share: [other_carrier_data, rates, spot_prices, internal_comments, personal_data]
+duplicate_key: [carrier_id, lane_id, loss_id, reminder]
+undo:
+  how: send a correction from the same thread; a sent message cannot be recalled
+stop:
+  pausable_by: [skills-platform-owner, cad-process-owner]
+  on_serious_error: suggest   # autonomy drops back
+spend_cap_per_run: TO_SET
+record: [case_id, skill_version, evidence, draft, approver, decision, sent_at, result]

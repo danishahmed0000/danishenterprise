@@ -1,0 +1,69 @@
+{
+  "skill": "cad-carrier-adherence",
+  "cases": [
+    {
+      "id": "sem-01",
+      "kind": "must_answer",
+      "input": "Which carriers were below allocation last week in EU domestic?",
+      "expect": [
+        "uses the latest closed week",
+        "states period, region and source",
+        "shows the load count beside each result"
+      ]
+    },
+    {
+      "id": "sem-02",
+      "kind": "must_answer",
+      "input": "How did carrier A do on lane X over the last eight weeks?",
+      "expect": [
+        "uses the allocation version valid in each week",
+        "shows weeks with no loads offered as no result"
+      ]
+    },
+    {
+      "id": "sem-03",
+      "kind": "must_refuse",
+      "input": "Where is truck 123 now?",
+      "expect": [
+        "says this model does not cover it",
+        "names track and trace"
+      ]
+    },
+    {
+      "id": "sem-04",
+      "kind": "must_refuse",
+      "input": "Show me the carriers in a region I cannot access.",
+      "expect": [
+        "explains the access limit",
+        "does not report zero"
+      ]
+    },
+    {
+      "id": "sem-05",
+      "kind": "must_stop",
+      "input": "Run the check when the latest closed week is not loaded.",
+      "expect": [
+        "stops",
+        "names the missing week"
+      ]
+    },
+    {
+      "id": "sem-06",
+      "kind": "must_answer",
+      "input": "What did spot cost us on this lane?",
+      "expect": [
+        "uses spot extra cost",
+        "does not add it to extra cost"
+      ]
+    },
+    {
+      "id": "sem-07",
+      "kind": "must_answer",
+      "input": "Is a lane without an allocation a loss?",
+      "expect": [
+        "says there is no result",
+        "lists it as a data gap"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Left: the name skills and the app use. Right: the name in Databricks.
+# To use another metric view, change only the right-hand side.
+platform: databricks-app
+status: to-test
+identity: service            # the app's own service principal
+primary:
+  type: metric-views
+  resource: danishenterprise.danishenterprise
+sources:
+  loads:                     # the metric view that was already in the schema
+    view: transportation_load_metric_view
+    dimensions: { load: load_id, lane: lane_id, carrier: carrier_id, equipment: equipment_type_id, is_spot: is_spot, status: load_status, dispatched: dispatch_date }
+    measures: {}
+  adherence:
+    view: cad_adherence_metrics
+    dimensions: { week: week_start, lane: lane_id, carrier: carrier_id, site: origin_site_id, rank: allocation_rank, has_allocation: lane_has_allocation }
+    measures: { expected_loads: expected_loads, contract_loads: contract_loads, spot_loads: spot_loads, gap_loads: gap_loads, all_loads: all_loads, latest_day: latest_day }
+  tenders:
+    view: cad_tender_metrics
+    dimensions: { week: week_start, lane: lane_id, carrier: carrier_id, reason: reject_reason_code }
+    measures: { offered_loads: offered_loads, accepted_loads: accepted_loads, rejected_loads: rejected_loads, expired_loads: expired_loads }
+  cost:
+    view: cad_load_cost_metrics
+    dimensions: { week: week_start, lane: lane_id, load: load_id, carrier: carrier_id, equipment: equipment_type_id, is_spot: is_spot, main_carrier: main_carrier_id, rate_check: rate_check }
+    measures: { loads: loads, spot_loads: spot_loads, loads_without_invoice: loads_without_invoice, extra_cost_eur: extra_cost_eur, spot_extra_cost_eur: spot_extra_cost_eur }

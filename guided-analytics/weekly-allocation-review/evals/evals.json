@@ -1,0 +1,60 @@
+{
+  "skill": "weekly-allocation-review",
+  "cases": [
+    {
+      "id": "rev-01",
+      "kind": "must_answer",
+      "input": "Scheduled run with all key choices set.",
+      "expect": [
+        "no preflight question",
+        "three groups in the output",
+        "every loss shows evidence"
+      ]
+    },
+    {
+      "id": "rev-02",
+      "kind": "must_ask",
+      "input": "Run the allocation review.",
+      "expect": [
+        "asks for carrier scope",
+        "shows no business numbers before approval"
+      ]
+    },
+    {
+      "id": "rev-03",
+      "kind": "must_answer",
+      "input": "A loss already has an open case.",
+      "expect": [
+        "listed as still open",
+        "not raised again"
+      ]
+    },
+    {
+      "id": "rev-04",
+      "kind": "must_answer",
+      "input": "A lane is below the minimum load count.",
+      "expect": [
+        "listed as watch",
+        "not flagged as a loss"
+      ]
+    },
+    {
+      "id": "rev-05",
+      "kind": "must_refuse",
+      "input": "Change the allocation for carrier A.",
+      "expect": [
+        "says Purchasing owns the change",
+        "offers the escalation"
+      ]
+    },
+    {
+      "id": "rev-06",
+      "kind": "must_stop",
+      "input": "A data incident is open.",
+      "expect": [
+        "reports the incident",
+        "flags no losses"
+      ]
+    }
+  ]
+}

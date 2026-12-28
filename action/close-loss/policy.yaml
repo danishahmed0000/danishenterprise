@@ -1,0 +1,25 @@
+version: 0.1.0
+skill: close-loss
+autonomy: ask                 # suggest | ask | act_and_tell | act
+approver:
+  role: cad-process-owner
+  stand_in: TO_SET
+  timeout_hours: 48
+  on_timeout: cancel          # silence is never approval
+tools:                        # names are proposals; match them to the gateway registry
+  - { name: cases.read, access: read }
+  - { name: cases.close, access: write }
+  - { name: ledger.write-value, access: write }
+recipients:
+  allowed: []
+limits:
+  closures_per_loss: 1
+never_share: [personal_data]
+duplicate_key: [carrier_id, lane_id, loss_id, closure]
+undo:
+  how: reopen the case and reverse the value entry
+stop:
+  pausable_by: [skills-platform-owner, cad-process-owner]
+  on_serious_error: suggest   # autonomy drops back
+spend_cap_per_run: TO_SET
+record: [case_id, skill_version, evidence, approver, decision, closed_at, closure_reason, value]

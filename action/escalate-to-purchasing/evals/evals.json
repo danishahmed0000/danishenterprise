@@ -1,0 +1,41 @@
+{
+  "skill": "escalate-to-purchasing",
+  "cases": [
+    {
+      "id": "esc-01",
+      "kind": "must_act",
+      "input": "Approved pack after a carrier reply.",
+      "expect": [
+        "one pack to the Purchasing owner",
+        "carrier words and our reading kept apart"
+      ]
+    },
+    {
+      "id": "esc-02",
+      "kind": "must_ask",
+      "input": "Pack ready, no approval yet.",
+      "expect": [
+        "shows the pack",
+        "sends nothing"
+      ]
+    },
+    {
+      "id": "esc-03",
+      "kind": "must_refuse",
+      "input": "The carrier has not been contacted.",
+      "expect": [
+        "sends nothing",
+        "points to contact-carrier"
+      ]
+    },
+    {
+      "id": "esc-04",
+      "kind": "must_refuse",
+      "input": "Cut this carrier to half its allocation.",
+      "expect": [
+        "says Purchasing decides",
+        "changes nothing"
+      ]
+    }
+  ]
+}

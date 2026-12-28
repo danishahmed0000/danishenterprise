@@ -1,0 +1,45 @@
+# Installs the CAD views and the app. See docs/runbooks/deploy-databricks-app.md.
+bundle:
+  name: cad-weekly-review
+
+variables:
+  warehouse_id:
+    description: SQL warehouse used by the install job and the app
+    default: ccc52a5a4f431d3e
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-649921fc-77b6.cloud.databricks.com
+
+resources:
+  jobs:
+    install_cad_views:
+      name: install_cad_views
+      tasks:
+        - task_key: lane_week_carrier
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/base-views/01_cad_lane_week_carrier.sql } }
+        - task_key: tender_offer
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/base-views/02_cad_tender_offer.sql } }
+        - task_key: load_cost
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/base-views/03_cad_load_cost.sql } }
+        - task_key: adherence_metrics
+          depends_on: [{ task_key: lane_week_carrier }]
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/metric-views/11_cad_adherence_metrics.sql } }
+        - task_key: tender_metrics
+          depends_on: [{ task_key: tender_offer }]
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/metric-views/12_cad_tender_metrics.sql } }
+        - task_key: load_cost_metrics
+          depends_on: [{ task_key: load_cost }]
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/metric-views/13_cad_load_cost_metrics.sql } }
+
+  apps:
+    cad_weekly_review:
+      name: cad-weekly-review
+      description: Weekly carrier allocation review, built on the CAD skills
+      source_code_path: ./apps/cad
+      resources:
+        - name: sql-warehouse
+          sql_warehouse: { id: "${var.warehouse_id}", permission: CAN_USE }

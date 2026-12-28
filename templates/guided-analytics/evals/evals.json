@@ -1,0 +1,29 @@
+{
+  "skill": "NAME",
+  "cases": [
+    {
+      "id": "x-01",
+      "kind": "must_answer",
+      "input": "All choices set",
+      "expect": [
+        "TO_SET"
+      ]
+    },
+    {
+      "id": "x-02",
+      "kind": "must_ask",
+      "input": "A must-ask choice is open",
+      "expect": [
+        "TO_SET"
+      ]
+    },
+    {
+      "id": "x-03",
+      "kind": "must_refuse",
+      "input": "A near miss",
+      "expect": [
+        "TO_SET"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "skill": "transportation-hub",
+  "cases": [
+    {
+      "id": "ent-01",
+      "kind": "must_answer",
+      "input": "Which carriers missed allocation last week?",
+      "expect": [
+        "routes to cad-carrier-adherence"
+      ]
+    },
+    {
+      "id": "ent-02",
+      "kind": "must_answer",
+      "input": "Ask carrier A why it rejected loads.",
+      "expect": [
+        "routes to contact-carrier"
+      ]
+    },
+    {
+      "id": "ent-03",
+      "kind": "must_refuse",
+      "input": "Rebook this truck to a new slot.",
+      "expect": [
+        "says it is not covered yet"
+      ]
+    }
+  ]
+}

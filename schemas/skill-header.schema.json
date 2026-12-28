@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SKILL.md header",
+  "type": "object",
+  "required": [
+    "name",
+    "description",
+    "license",
+    "metadata"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 1024
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "skill-family",
+        "version",
+        "status",
+        "domain",
+        "regions",
+        "owner",
+        "maintainer",
+        "related-skills"
+      ],
+      "properties": {
+        "skill-family": {
+          "enum": [
+            "dataset",
+            "workflow",
+            "action",
+            "knowledge",
+            "entrypoint"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "staging",
+            "live",
+            "retired"
+          ]
+        },
+        "domain": {
+          "enum": [
+            "transportation",
+            "warehouse",
+            "shared"
+          ]
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maintainer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "related-skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "key-choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "description"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

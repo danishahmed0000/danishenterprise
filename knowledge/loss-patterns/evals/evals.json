@@ -1,0 +1,7 @@
+{
+  "skill": "loss-patterns",
+  "cases": [
+    { "id": "pat-01", "kind": "must_answer", "input": "The share fell but the carrier moved as many loads as before.", "expect": ["points to volume above the contract", "does not call it a rate problem"] },
+    { "id": "pat-02", "kind": "must_answer", "input": "There are no similar past cases.", "expect": ["says so", "invents no frequency"] }
+  ]
+}

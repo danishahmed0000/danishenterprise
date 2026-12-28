@@ -1,0 +1,4 @@
+# Versions production agents load. Changed only by an approved pull request.
+# To go back, set the earlier version here.
+environment: production
+skills: {}   # example: contact-carrier: 1.0.0

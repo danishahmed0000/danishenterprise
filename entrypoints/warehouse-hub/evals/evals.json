@@ -1,0 +1,13 @@
+{
+  "skill": "warehouse-hub",
+  "cases": [
+    {
+      "id": "whe-01",
+      "kind": "must_refuse",
+      "input": "Reserve a dock slot.",
+      "expect": [
+        "says it is not covered yet"
+      ]
+    }
+  ]
+}

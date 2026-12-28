@@ -1,0 +1,26 @@
+version: 0.1.0
+skill: escalate-to-purchasing
+autonomy: ask                 # suggest | ask | act_and_tell | act
+approver:
+  role: cad-process-owner
+  stand_in: TO_SET
+  timeout_hours: 48
+  on_timeout: cancel          # silence is never approval
+tools:                        # names are proposals; match them to the gateway registry
+  - { name: cases.read, access: read }
+  - { name: internal-mail.send, access: write }
+  - { name: cases.update, access: write }
+recipients:
+  allowed: [purchasing-owner]
+limits:
+  recipients_per_message: 1
+  escalations_per_loss: 1
+never_share: [personal_data]
+duplicate_key: [carrier_id, lane_id, loss_id, escalation]
+undo:
+  how: withdraw the escalation in the case and tell Purchasing
+stop:
+  pausable_by: [skills-platform-owner, cad-process-owner]
+  on_serious_error: suggest   # autonomy drops back
+spend_cap_per_run: TO_SET
+record: [case_id, skill_version, evidence, draft, approver, decision, sent_at, result]

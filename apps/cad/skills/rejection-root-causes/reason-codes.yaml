@@ -1,0 +1,6 @@
+# Tender rejection codes in the data, mapped to the groups in SKILL.md.
+version: 0.1.0
+codes:
+  T01: { says: No truck available, group: Capacity }
+  T02: { says: Price not acceptable, group: Commercial }
+  T03: { says: Notice too short, group: Lead time }

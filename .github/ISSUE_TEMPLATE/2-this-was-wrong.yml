@@ -1,0 +1,8 @@
+name: This was wrong
+description: Report a wrong answer, draft or action
+labels: [feedback]
+body:
+  - { type: input, id: skill, attributes: { label: "Skill or agent" }, validations: { required: true } }
+  - { type: textarea, id: happened, attributes: { label: "What happened? Leave out carrier rates and personal data." }, validations: { required: true } }
+  - { type: textarea, id: expected, attributes: { label: "What should have happened?" }, validations: { required: true } }
+  - { type: dropdown, id: sent, attributes: { label: "Did anything leave the company or change a system?", options: ["No", "Yes: follow docs/runbooks/stop-a-skill.md now"] }, validations: { required: true } }
