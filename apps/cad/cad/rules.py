@@ -47,12 +47,18 @@ def case_id(lane, carrier, first_week):
 
 
 def review(adherence, cost, values, week, look_back=8):
-    """Judge every lane and carrier with an allocation, as seen in one closed week."""
+    """Judge every lane and carrier with an allocation, as seen in one closed week.
+
+    The whole history is read, so a long loss keeps its first week and its case ID.
+    A pair with no loads in the last `look_back` weeks is dropped.
+    """
     start = week - timedelta(weeks=look_back - 1)
-    data = adherence[adherence["has_allocation"] & (adherence["week"] >= start) & (adherence["week"] <= week)]
+    data = adherence[adherence["has_allocation"] & (adherence["week"] <= week)]
     lane_loads = data.groupby(["lane", "week"])["all_loads"].sum().to_dict()
     cases = []
     for (lane, carrier), rows in data[data["expected_loads"] > 0].groupby(["lane", "carrier"]):
+        if rows["week"].max() < start:
+            continue
         found = _judge(lane, carrier, rows.sort_values("week"), lane_loads, values, week)
         if found:
             weeks = set(found.weeks)

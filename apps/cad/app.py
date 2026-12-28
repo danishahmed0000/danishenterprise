@@ -50,7 +50,7 @@ def get_case_loads(lane, weeks):
 
 
 @st.cache_data(ttl=3600, show_spinner="Wording the findings…")
-def get_findings(case_key, week, values, model, _case, _evidence):
+def get_findings(case_key, week, values, model, evidence_text, _case, _evidence):
     return explain(get_skills(), _case, _evidence, model)
 
 
@@ -113,7 +113,8 @@ def page_case(skills, cases, frames, week, values, approved):
         return
     case = st.selectbox("Case", options, format_func=lambda c: f"{STATUS[c.status]} · {c.lane} · carrier {c.carrier}")
     evidence, facts = investigate(case, frames, skills.checks, skills.reasons)
-    findings, wording = get_findings(case.case_id, week, tuple(values.items()), os.getenv("CAD_MODEL", "").strip(), case, evidence)
+    findings, wording = get_findings(case.case_id, week, tuple(values.items()), os.getenv("CAD_MODEL", "").strip(),
+                                     tuple(e["text"] for e in evidence), case, evidence)
     skill, why = next_step(case, facts, evidence)
 
     a, b, c, d = st.columns(4)

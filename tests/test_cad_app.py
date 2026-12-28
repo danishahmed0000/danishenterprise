@@ -120,6 +120,17 @@ def test_case_id_stays_the_same_until_recovery_then_changes():
     assert status(taken, 5).case_id != ids[0]
 
 
+def test_case_id_survives_a_long_loss():
+    taken = [2] * 14
+    assert len({status(taken, i).case_id for i in range(1, 14)}) == 1
+    assert status(taken, 13).weeks_open == 14
+
+
+def test_a_lane_that_stopped_moving_is_dropped():
+    found = rules.review(history([2, 2]), NO_COST, VALUES, W1 + timedelta(weeks=12))
+    assert found == []
+
+
 def test_small_lanes_are_not_judged():
     assert status([0, 0, 0], 2, lane_loads=1) is None
 
