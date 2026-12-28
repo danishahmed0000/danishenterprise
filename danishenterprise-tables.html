@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Danis Enterprise - Databricks Tables</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #172033;
+      --muted: #64748b;
+      --line: #dbe3ef;
+      --accent: #ff3621;
+      --panel: #f8fafc;
+    }
+    body {
+      margin: 0;
+      padding: 40px 20px;
+      background: #eef2f7;
+      color: var(--text);
+      font-family: Inter, Arial, sans-serif;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+    header {
+      padding: 28px 32px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    .meta {
+      color: var(--muted);
+      margin: 0;
+    }
+    .content {
+      padding: 8px 32px 32px;
+    }
+    section {
+      margin-top: 24px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th,
+    td {
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+    }
+    th {
+      background: var(--panel);
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    code {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Databricks Table Inventory</h1>
+      <p class="meta">Catalog: <strong>danishenterprise</strong> &nbsp;|&nbsp; Schema: <strong>danishenterprise</strong></p>
+      <p class="meta">Workspace: dbc-649921fc-77b6.cloud.databricks.com &nbsp;|&nbsp; Total tables: <strong>23</strong></p>
+    </header>
+
+    <div class="content">
+      <section>
+        <h2>Data Dictionary</h2>
+        <table>
+          <thead><tr><th>#</th><th>Table name</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>data_dictionary_columns</code></td></tr>
+            <tr><td>2</td><td><code>data_dictionary_kpi_definitions</code></td></tr>
+            <tr><td>3</td><td><code>data_dictionary_relationships</code></td></tr>
+            <tr><td>4</td><td><code>data_dictionary_tables</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Freight Cost</h2>
+        <table>
+          <thead><tr><th>#</th><th>Table name</th></tr></thead>
+          <tbody>
+            <tr><td>5</td><td><code>freight_cost_freight_invoice</code></td></tr>
+            <tr><td>6</td><td><code>freight_cost_freight_invoice_line</code></td></tr>
+            <tr><td>7</td><td><code>freight_cost_lane_allocation</code></td></tr>
+            <tr><td>8</td><td><code>freight_cost_tariff</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Master Data</h2>
+        <table>
+          <thead><tr><th>#</th><th>Table name</th></tr></thead>
+          <tbody>
+            <tr><td>9</td><td><code>master_dim_customer</code></td></tr>
+            <tr><td>10</td><td><code>master_dim_date</code></td></tr>
+            <tr><td>11</td><td><code>master_dim_product</code></td></tr>
+            <tr><td>12</td><td><code>master_dim_ship_to</code></td></tr>
+            <tr><td>13</td><td><code>master_dim_site</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Order to Delivery</h2>
+        <table>
+          <thead><tr><th>#</th><th>Table name</th></tr></thead>
+          <tbody>
+            <tr><td>14</td><td><code>order_to_delivery_delivery</code></td></tr>
+            <tr><td>15</td><td><code>order_to_delivery_delivery_item</code></td></tr>
+            <tr><td>16</td><td><code>order_to_delivery_order_change</code></td></tr>
+            <tr><td>17</td><td><code>order_to_delivery_sales_order</code></td></tr>
+            <tr><td>18</td><td><code>order_to_delivery_sales_order_item</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Transportation</h2>
+        <table>
+          <thead><tr><th>#</th><th>Table name</th></tr></thead>
+          <tbody>
+            <tr><td>19</td><td><code>transportation_appointment</code></td></tr>
+            <tr><td>20</td><td><code>transportation_load</code></td></tr>
+            <tr><td>21</td><td><code>transportation_load_delivery</code></td></tr>
+            <tr><td>22</td><td><code>transportation_load_stop</code></td></tr>
+            <tr><td>23</td><td><code>transportation_tender</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
