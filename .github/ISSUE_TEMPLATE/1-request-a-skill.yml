@@ -1,0 +1,10 @@
+name: Request a skill
+description: Describe a job that repeats and that an agent could help with
+labels: [request]
+body:
+  - { type: input, id: job, attributes: { label: "What is the job?" }, validations: { required: true } }
+  - { type: dropdown, id: often, attributes: { label: "How often does it happen?", options: [Daily, Weekly, Monthly, Less often] }, validations: { required: true } }
+  - { type: textarea, id: today, attributes: { label: "How is it done today, and what goes wrong?" }, validations: { required: true } }
+  - { type: dropdown, id: changes, attributes: { label: "Does it send, book, change or spend anything?", options: ["No, it only answers", "Yes"] }, validations: { required: true } }
+  - { type: textarea, id: error, attributes: { label: "What happens if it gets it wrong?" }, validations: { required: true } }
+  - { type: input, id: owner, attributes: { label: "Who decides the rules for this job?" }, validations: { required: true } }

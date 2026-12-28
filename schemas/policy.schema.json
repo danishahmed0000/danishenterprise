@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Action Skill policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "skill",
+    "autonomy",
+    "approver",
+    "tools",
+    "recipients",
+    "limits",
+    "never_share",
+    "duplicate_key",
+    "undo",
+    "stop",
+    "spend_cap_per_run",
+    "record"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "skill": {
+      "type": "string",
+      "minLength": 1
+    },
+    "autonomy": {
+      "enum": [
+        "suggest",
+        "ask",
+        "act_and_tell",
+        "act"
+      ]
+    },
+    "approver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "stand_in",
+        "timeout_hours",
+        "on_timeout"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stand_in": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeout_hours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "on_timeout": {
+          "enum": [
+            "cancel",
+            "escalate"
+          ],
+          "description": "Approve is deliberately not an option."
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "access"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "access": {
+            "enum": [
+              "read",
+              "write"
+            ]
+          }
+        }
+      }
+    },
+    "recipients": {
+      "type": "object",
+      "required": [
+        "allowed"
+      ],
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number",
+            "minimum": 0
+          },
+          {
+            "const": "TO_SET"
+          }
+        ]
+      }
+    },
+    "never_share": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "duplicate_key": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "undo": {
+      "type": "object",
+      "required": [
+        "how"
+      ]
+    },
+    "stop": {
+      "type": "object",
+      "required": [
+        "pausable_by",
+        "on_serious_error"
+      ],
+      "properties": {
+        "pausable_by": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "on_serious_error": {
+          "enum": [
+            "suggest",
+            "ask"
+          ]
+        }
+      }
+    },
+    "spend_cap_per_run": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "const": "TO_SET"
+        }
+      ]
+    },
+    "record": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 3
+    }
+  }
+}

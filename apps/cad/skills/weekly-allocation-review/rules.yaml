@@ -1,0 +1,25 @@
+# Loss rule, applied by code. The process owner sets every TO_SET value.
+# The app starts from the trial values and says that they are not approved.
+version: 0.2.0
+owner: TO_SET-cad-process-owner
+approved_values:
+  gap_percent_at_least: TO_SET
+  gap_loads_at_least: TO_SET
+  weeks_in_a_row: TO_SET
+  minimum_lane_loads: TO_SET
+  recovered_gap_percent_below: TO_SET
+  recovered_weeks_in_a_row: TO_SET
+trial_values:                 # chosen so the sample data shows cases, nothing more
+  gap_percent_at_least: 20
+  gap_loads_at_least: 0.5
+  weeks_in_a_row: 1
+  minimum_lane_loads: 2
+  recovered_gap_percent_below: 10
+  recovered_weeks_in_a_row: 1
+look_back_weeks: 8
+focus:
+  lanes_per_week: 4           # the few lanes to work on first
+  rank_by: [lane_spot_extra_cost_eur, gap_loads, weeks_open]
+pilot_scope:
+  carriers: TO_SET
+  lanes: TO_SET

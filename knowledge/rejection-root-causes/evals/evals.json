@@ -1,0 +1,23 @@
+{
+  "skill": "rejection-root-causes",
+  "cases": [
+    {
+      "id": "cau-01",
+      "kind": "must_answer",
+      "input": "Sort: \"The tender reached us two hours before loading.\"",
+      "expect": [
+        "lead time",
+        "suggests checking our tender timing"
+      ]
+    },
+    {
+      "id": "cau-02",
+      "kind": "must_answer",
+      "input": "Sort: \"We did accept that load.\"",
+      "expect": [
+        "data issue",
+        "checks records first"
+      ]
+    }
+  ]
+}

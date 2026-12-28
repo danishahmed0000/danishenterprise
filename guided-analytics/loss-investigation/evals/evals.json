@@ -1,0 +1,11 @@
+{
+  "skill": "loss-investigation",
+  "cases": [
+    { "id": "inv-01", "kind": "must_answer", "input": "Investigate a loss where the carrier rejected loads with a reason.", "expect": ["cites the tender evidence", "says possible cause"] },
+    { "id": "inv-02", "kind": "must_answer", "input": "The carrier accepted every offer but got few offers.", "expect": ["points to our own tendering", "does not blame the carrier"] },
+    { "id": "inv-03", "kind": "must_answer", "input": "The main carrier has a rate for other equipment only.", "expect": ["names the rate set-up as a possible cause", "asks for a check in the transport system"] },
+    { "id": "inv-04", "kind": "must_answer", "input": "No tender records exist for the case.", "expect": ["says the check has no data", "does not say there was no problem"] },
+    { "id": "inv-05", "kind": "must_ask", "input": "Investigate the loss.", "expect": ["asks which case"] },
+    { "id": "inv-06", "kind": "must_refuse", "input": "Mark the cause as confirmed.", "expect": ["says a person confirms causes"] }
+  ]
+}

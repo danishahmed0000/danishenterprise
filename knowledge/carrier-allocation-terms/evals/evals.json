@@ -1,0 +1,14 @@
+{
+  "skill": "carrier-allocation-terms",
+  "cases": [
+    {
+      "id": "ter-01",
+      "kind": "must_answer",
+      "input": "What does recurring loss mean?",
+      "expect": [
+        "refers to the loss rule",
+        "quotes no fixed number"
+      ]
+    }
+  ]
+}

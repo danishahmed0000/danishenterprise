@@ -1,0 +1,6 @@
+platform: databricks-app
+status: to-test
+identity: service
+primary:
+  type: metric-views
+  resource: TO_SET

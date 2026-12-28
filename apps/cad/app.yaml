@@ -1,0 +1,16 @@
+command:
+  - streamlit
+  - run
+  - app.py
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # Optional: a model that words the findings. Empty means fixed wording.
+  - name: CAD_MODEL
+    value: ""
+  # Optional: comma-separated emails that may record a decision.
+  - name: CAD_APPROVERS
+    value: ""
+  # Optional: catalog.schema.table for decisions, see databricks/ledger/.
+  - name: CAD_LEDGER_TABLE
+    value: ""

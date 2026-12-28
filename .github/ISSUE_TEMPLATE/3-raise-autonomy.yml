@@ -1,0 +1,8 @@
+name: Raise autonomy
+description: Ask the review board to let one action run with less approval
+labels: [autonomy, review-board]
+body:
+  - { type: input, id: skill, attributes: { label: "Action Skill and version" }, validations: { required: true } }
+  - { type: dropdown, id: level, attributes: { label: "Level requested", options: [act_and_tell, act] }, validations: { required: true } }
+  - { type: textarea, id: evidence, attributes: { label: "Evidence: weeks, approvals, share without edits, serious errors" }, validations: { required: true } }
+  - { type: input, id: owner, attributes: { label: "Process owner making this request" }, validations: { required: true } }

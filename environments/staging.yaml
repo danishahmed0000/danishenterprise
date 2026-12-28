@@ -1,0 +1,4 @@
+# Versions the staging agents load.
+# To go back, set the earlier version here.
+environment: staging
+skills: {}   # example: contact-carrier: 1.0.0

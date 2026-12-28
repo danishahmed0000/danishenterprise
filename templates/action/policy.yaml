@@ -1,0 +1,14 @@
+version: 0.1.0
+skill: NAME
+autonomy: ask
+approver: { role: TO_SET, stand_in: TO_SET, timeout_hours: 48, on_timeout: cancel }
+tools:
+  - { name: TO_SET, access: read }
+recipients: { allowed: [] }
+limits: { actions_per_run: TO_SET }
+never_share: [personal_data]
+duplicate_key: [case_id]
+undo: { how: TO_SET }
+stop: { pausable_by: [skills-platform-owner], on_serious_error: suggest }
+spend_cap_per_run: TO_SET
+record: [case_id, skill_version, evidence, approver, decision, result]

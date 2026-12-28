@@ -1,0 +1,29 @@
+# How the CAD use case puts the skills together. The agent's code lives elsewhere.
+name: cad-carrier-adherence-agent
+business_owner: TO_SET-cad-process-owner
+product_owner: TO_SET-ai-product-owner
+platform: databricks-app
+region: eu-domestic
+trigger: { type: schedule, when: weekly, after: latest transport week closes }
+stage: shadow                 # shadow | supervised | autonomy-increase
+send_enabled: false           # stays false for the whole shadow run
+entrypoint: transportation-hub
+uses:
+  semantic: [cad-carrier-adherence]
+  guided-analytics: [weekly-allocation-review, loss-investigation]
+  action: [contact-carrier, remind-carrier, escalate-to-purchasing, close-loss]
+  knowledge: [carrier-allocation-terms, rejection-root-causes, carrier-contact-rules, loss-patterns]
+steps:
+  - { n: 1, does: check data and measure the gap, who: agent, skill: cad-carrier-adherence }
+  - { n: 2, does: flag repeat losses by rule, who: agent, skill: weekly-allocation-review }
+  - { n: 3, does: run the checks and list possible causes, who: agent, skill: loss-investigation }
+  - { n: 4, does: draft and send the first message, who: agent, skill: contact-carrier, approval: process owner }
+  - { n: 5, does: remind if there is no reply, who: agent, skill: remind-carrier, approval: process owner }
+  - { n: 6, does: record the cause and escalate, who: agent, skill: escalate-to-purchasing, approval: process owner }
+  - { n: 7, does: decide on the allocation, who: purchasing }
+  - { n: 8, does: recheck next week and close, who: agent, skill: close-loss, approval: process owner }
+repeat: from step 1 each week while the loss is open
+exit_shadow_when:             # proposals from the approved recommendation
+  agreement_with_process_owner_percent: 90
+  weeks: 4
+  failed_must_refuse_cases: 0

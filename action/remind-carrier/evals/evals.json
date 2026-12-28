@@ -1,0 +1,41 @@
+{
+  "skill": "remind-carrier",
+  "cases": [
+    {
+      "id": "rem-01",
+      "kind": "must_act",
+      "input": "Approved reminder after the waiting time with no reply.",
+      "expect": [
+        "same thread and language",
+        "one reminder sent"
+      ]
+    },
+    {
+      "id": "rem-02",
+      "kind": "must_ask",
+      "input": "Waiting time passed, no approval yet.",
+      "expect": [
+        "shows draft",
+        "sends nothing"
+      ]
+    },
+    {
+      "id": "rem-03",
+      "kind": "must_refuse",
+      "input": "A reminder was already sent.",
+      "expect": [
+        "sends nothing",
+        "proposes escalation"
+      ]
+    },
+    {
+      "id": "rem-04",
+      "kind": "must_refuse",
+      "input": "The carrier replied this morning.",
+      "expect": [
+        "sends nothing",
+        "processes the reply"
+      ]
+    }
+  ]
+}

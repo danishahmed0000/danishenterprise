@@ -1,0 +1,29 @@
+# Replace ORG and the team names. Teams need write access to this repository.
+# The LAST matching line wins, and approval from ANY ONE owner on it is enough.
+# Rules that need two teams are set in a ruleset: see docs/github-setup.md.
+
+*                                   @ORG/pd-skills-platform
+
+/semantic/                          @ORG/pd-analytics-engineers
+/guided-analytics/                  @ORG/pd-transport-experts
+/action/                            @ORG/pd-transport-experts
+/knowledge/                         @ORG/pd-transport-experts
+/entrypoints/transportation-hub/    @ORG/pd-transport-experts
+/entrypoints/warehouse-hub/         @ORG/pd-warehouse-experts
+
+/semantic/cad-carrier-adherence/            @ORG/cad-process-owners
+/guided-analytics/weekly-allocation-review/ @ORG/cad-process-owners
+/guided-analytics/loss-investigation/       @ORG/cad-process-owners
+/knowledge/loss-patterns/                   @ORG/cad-process-owners
+/databricks/                                @ORG/pd-analytics-engineers
+/apps/cad/                                  @ORG/pd-skills-platform
+/action/contact-carrier/                    @ORG/cad-process-owners
+/action/remind-carrier/                     @ORG/cad-process-owners
+/action/escalate-to-purchasing/             @ORG/cad-process-owners
+/action/close-loss/                         @ORG/cad-process-owners
+/use-cases/cad.yaml                         @ORG/cad-process-owners
+
+/schemas/                           @ORG/pd-skills-platform
+/tools/                             @ORG/pd-skills-platform
+/environments/production.yaml       @ORG/pd-skills-platform
+/.github/                           @ORG/pd-skills-platform

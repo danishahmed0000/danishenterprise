@@ -1,0 +1,8 @@
+# Checks run by code for each case. Limits are drafts for the process owner.
+version: 0.1.0
+checks:
+  - { id: tender-answers, asks: "Did the carrier reject loads or let offers expire?", source: tenders, cause: carrier-rejected }
+  - { id: not-offered, asks: "Were fewer loads offered than the allocation expects?", source: tenders, cause: not-offered, minimum_loads: 1 }
+  - { id: spot-use, asks: "Were loads on the lane bought as spot?", source: cost, cause: null }
+  - { id: rate-setup, asks: "Does the main carrier have a valid rate for the equipment used?", source: cost, cause: rate-or-equipment-setup }
+  - { id: volume, asks: "Did the lane move far more loads than before?", source: adherence, cause: volume-change, ratio_at_least: 1.5, minimum_earlier_weeks: 4 }
