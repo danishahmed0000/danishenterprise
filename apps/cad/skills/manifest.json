@@ -5,7 +5,7 @@
     "cad-carrier-adherence": {
       "type": "semantic",
       "version": "0.1.0",
-      "sha256": "31820d04d7c1ded3590431d61f64b26854be9b2ee5d5e2be30ca9e5f5f6f179c"
+      "sha256": "6da56b6ce255055c1126f58a5af0924104156ae0d45750cca638f1a2f5cee3e5"
     },
     "loss-investigation": {
       "type": "guided-analytics",

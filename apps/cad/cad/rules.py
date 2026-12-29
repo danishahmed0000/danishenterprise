@@ -17,6 +17,11 @@ class Case:
     contract_loads: float = 0.0
     lane_spot_extra_cost_eur: float = 0.0
     trace: list = field(default_factory=list)
+    carrier_name: str = ""      # set for display; the rule uses the ID
+
+    @property
+    def carrier_label(self):
+        return f"{self.carrier_name} ({self.carrier})" if self.carrier_name and self.carrier not in self.carrier_name else self.carrier_name or self.carrier
 
     @property
     def weeks_open(self):

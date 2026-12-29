@@ -19,6 +19,8 @@ resources:
     install_cad_views:
       name: install_cad_views
       tasks:
+        - task_key: carrier_name
+          sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/reference/05_cad_carrier_name.sql } }
         - task_key: lane_week_carrier
           sql_task: { warehouse_id: "${var.warehouse_id}", file: { path: databricks/base-views/01_cad_lane_week_carrier.sql } }
         - task_key: tender_offer

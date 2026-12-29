@@ -8,7 +8,7 @@ You need `CREATE TABLE` on the schema, the right to grant access, and a SQL ware
 1. **Get the code.** Workspace → Create → Git folder. Paste the repository URL,
    then switch the branch to `CAD`.
 2. **Create the views.** Open each file and run it, in this order:
-   `databricks/base-views/01`, `02`, `03`, then `databricks/metric-views/11`, `12`, `13`.
+   `databricks/reference/05` (carrier names), then `databricks/base-views/01`, `02`, `03`, then `databricks/metric-views/11`, `12`, `13`.
 3. **Check the numbers.** Run `databricks/inspect/03_check_results.sql`. In queries
    2 and 3, both columns must show the same number.
 4. **Create the app.** Compute → Apps → Create app → custom app. Name it

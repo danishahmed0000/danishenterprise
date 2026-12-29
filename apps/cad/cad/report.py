@@ -27,7 +27,7 @@ def html(case, evidence, findings, wording, step, basis):
     trial = "" if basis["approved"] else "<p class=note>Trial rule values. The process owner has not approved them.</p>"
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{escape(case.case_id)}</title><style>{STYLE}</style></head><body>
-<h1>{escape(case.case_id)}: lane {escape(case.lane)}, carrier {escape(case.carrier)}</h1>
+<h1>{escape(case.case_id)}: lane {escape(case.lane)}, carrier {escape(case.carrier_label)}</h1>
 <p>Status: {escape(case.status)}. Week of {basis['week']}.</p>{trial}
 <h2>Summary</h2>{_list([_said(i) for i in findings['summary']])}
 <h2>Numbers by week</h2><table><tr><th>Week of<th class=n>Lane loads<th class=n>Expected<th class=n>Contract<th class=n>Spot<th class=n>Gap<th>Result</tr>{rows}</table>

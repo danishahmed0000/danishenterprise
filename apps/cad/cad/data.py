@@ -87,7 +87,8 @@ class MetricViews:
     def grants(self, client_id):
         """The commands that let the app's service principal read its views."""
         catalog = self.schema.split(".")[0]
-        views = "\n".join(f"GRANT SELECT ON VIEW {self.schema}.`{s['view']}` TO `{client_id}`;" for s in self.sources.values())
+        views = "\n".join(f"GRANT SELECT ON {'TABLE' if name == 'carriers' else 'VIEW'} {self.schema}.`{s['view']}` TO `{client_id}`;"
+                          for name, s in self.sources.items())
         return (f"GRANT USE CATALOG ON CATALOG {catalog} TO `{client_id}`;\n"
                 f"GRANT USE SCHEMA ON SCHEMA {self.schema} TO `{client_id}`;\n{views}")
 
@@ -96,6 +97,16 @@ class MetricViews:
         if value is None or pd.isna(value):
             raise ValueError("the adherence metric view holds no loads")
         return pd.to_datetime(value).date()
+
+    def carrier_names(self):
+        """{carrier ID: name}. Two carriers with one name also show their ID."""
+        frame = self.read("carriers", ["id", "name"], [])
+        frame = frame.dropna().astype(str).drop_duplicates("id")
+        frame["name"] = frame["name"].str.strip()
+        frame = frame[frame["name"] != ""]
+        twice = frame["name"].duplicated(keep=False)
+        frame.loc[twice, "name"] = frame["name"] + " (" + frame["id"] + ")"
+        return dict(zip(frame["id"], frame["name"]))
 
     def case_loads(self, lane, weeks):
         """The loads behind a case, from the load metric view that was already there."""

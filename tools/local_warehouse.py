@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "danishenterprise.danishenterprise."
-NAMES = {"load": "transportation_load", "tender": "transportation_tender",
+NAMES = {"load": "transportation_load", "dim_carrier": "cad_carrier_name", "tender": "transportation_tender",
          "lane_allocation": "freight_cost_lane_allocation", "tariff": "freight_cost_tariff",
          "freight_invoice": "freight_cost_freight_invoice"}
 
@@ -43,6 +43,7 @@ class LocalWarehouse:
         self.metrics = dict(metric_view(f) for f in sorted((ROOT / "databricks/metric-views").glob("*.sql")))
         # Stands in for the metric view that exists only in Databricks.
         self.metrics["transportation_load_metric_view"] = {"source": "transportation_load", "measures": []}
+        self.metrics["cad_carrier_name"] = {"source": "cad_carrier_name", "measures": []}
         if load_rows:
             self._load()
             self.create_views()

@@ -66,7 +66,7 @@ def test_one_lane_by_hand(frames):
 
 def test_binding_names_exist_in_the_metric_views(warehouse, skills):
     for source in skills.binding["sources"].values():
-        if source["view"] == "transportation_load_metric_view":
+        if source["view"] in ("transportation_load_metric_view", "cad_carrier_name"):
             continue
         model = warehouse.metrics[source["view"]]
         assert set(source["measures"].values()) <= {m["name"] for m in model["measures"]}
@@ -448,9 +448,68 @@ def test_app_names_the_blocked_view_and_prints_the_grants(monkeypatch):
     assert "SELECT on cad_tender_metrics" in app.code[0].value
     results = app.table[0].value["Result"]
     assert "SELECT" in results["cad_tender_metrics"]
-    assert (results.drop("cad_tender_metrics") == "Can be read").all() and len(results) == 4
+    assert (results.drop("cad_tender_metrics") == "Can be read").all() and len(results) == 5
     grants = app.code[1].value
-    assert grants.count("`11111111-2222-3333-4444-555555555555`;") == 6
+    assert grants.count("`11111111-2222-3333-4444-555555555555`;") == 7
     assert "GRANT USE SCHEMA ON SCHEMA `danishenterprise`.`danishenterprise`" in grants
     st.cache_resource.clear()
+    st.cache_data.clear()
+
+
+# --- carrier names ---
+
+def test_name_table_covers_every_carrier_and_runs_twice(warehouse):
+    import duckdb
+    db = duckdb.connect()
+    text = (ROOT / "databricks/reference/05_cad_carrier_name.sql").read_text(encoding="utf-8")
+    import sqlglot
+    for _ in range(2):
+        for statement in sqlglot.transpile(text.replace("danishenterprise.danishenterprise.", ""), read="databricks", write="duckdb"):
+            db.execute(statement)
+    rows = dict(db.execute("SELECT carrier_id, carrier_name FROM cad_carrier_name").fetchall())
+    assert db.execute("SELECT COUNT(*) FROM cad_carrier_name").fetchone()[0] == len(rows) == 14
+    assert rows == dict(warehouse.db.execute("SELECT carrier_id, carrier_name FROM cad_carrier_name").fetchall())
+    used = {r[0] for r in warehouse.db.execute(
+        "SELECT carrier_id FROM transportation_load UNION SELECT carrier_id FROM freight_cost_lane_allocation").fetchall()}
+    assert used <= set(rows)
+
+
+def test_carriers_with_one_name_also_show_their_id(skills):
+    class Two:
+        def query(self, sql, parameters=()):
+            return pd.DataFrame({"id": ["1", "2", "3", "4"], "name": ["Same", "Same", "Other", " "]})
+    assert MetricViews(Two(), skills.binding).carrier_names() == {"1": "Same (1)", "2": "Same (2)", "3": "Other"}
+
+
+def page_text(app):
+    return " ".join([m.value for m in app.markdown] + [s.value for s in app.subheader])
+
+
+def test_app_shows_names_and_filters_by_them(monkeypatch):
+    app = open_app(monkeypatch)
+    choices = app.multiselect(key="f_carriers").options
+    assert "Bergental Spedition" in choices and not any(c.isdigit() for c in choices) and choices == sorted(choices)
+    app.multiselect(key="f_carriers").set_value(["15300233"]).run()
+    assert not app.exception and metric(app, "Missed loads") == "11.8"
+    assert "for carrier Bergental Spedition" in page_text(app)
+    app.selectbox(key="x_rows").set_value("Carrier").run()
+    assert list(app.dataframe[0].value.index) == ["Bergental Spedition", "All"]
+    cases = app.dataframe[1].value
+    assert set(cases["Carrier"]) == {"Bergental Spedition"} and set(cases["Carrier ID"]) == {"15300233"}
+    app.session_state["view"] = "Action list"
+    app.run()
+    assert "Bergental Spedition (15300233)" in page_text(app)
+
+
+def test_app_falls_back_to_ids_without_names(monkeypatch):
+    import streamlit as st
+    st.cache_data.clear()
+
+    def fail(self):
+        raise PermissionError("no access")
+    monkeypatch.setattr(MetricViews, "carrier_names", fail)
+    app = open_app(monkeypatch)
+    assert "15300233" in app.multiselect(key="f_carriers").options
+    assert any("Carrier names are not available" in c.value for c in app.caption)
+    assert metric(app, "Missed loads") == "36.4"
     st.cache_data.clear()
