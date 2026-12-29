@@ -428,3 +428,29 @@ def test_app_flags_nothing_when_data_cannot_be_read(monkeypatch):
     app = AppTest.from_file(str(ROOT / "apps/cad/app.py"), default_timeout=90).run()
     assert not app.exception and "nothing is flagged" in app.error[0].value
     assert not app.tabs
+
+
+def test_app_names_the_blocked_view_and_prints_the_grants(monkeypatch):
+    import local_warehouse
+    import streamlit as st
+    st.cache_resource.clear()
+    st.cache_data.clear()
+    normal = LocalWarehouse.query
+
+    def blocked(self, sql, parameters=()):
+        if "cad_tender_metrics" in sql:
+            raise PermissionError("[INSUFFICIENT_PERMISSIONS] Insufficient privileges:\nUser does not have SELECT on cad_tender_metrics")
+        return normal(self, sql.replace(" LIMIT 1", ""), parameters)
+
+    monkeypatch.setattr(local_warehouse.LocalWarehouse, "query", blocked)
+    monkeypatch.setenv("DATABRICKS_CLIENT_ID", "11111111-2222-3333-4444-555555555555")
+    app = open_app(monkeypatch)
+    assert "SELECT on cad_tender_metrics" in app.code[0].value
+    results = app.table[0].value["Result"]
+    assert "SELECT" in results["cad_tender_metrics"]
+    assert (results.drop("cad_tender_metrics") == "Can be read").all() and len(results) == 4
+    grants = app.code[1].value
+    assert grants.count("`11111111-2222-3333-4444-555555555555`;") == 6
+    assert "GRANT USE SCHEMA ON SCHEMA `danishenterprise`.`danishenterprise`" in grants
+    st.cache_resource.clear()
+    st.cache_data.clear()

@@ -72,6 +72,25 @@ class MetricViews:
                 frame[flag] = frame[flag].map(lambda v: str(v).lower() == "true")
         return frame
 
+    def check_access(self):
+        """Try each metric view on its own. Return {view: error text, or empty when it works}."""
+        found = {}
+        for source, spec in self.sources.items():
+            text, parameters = self.sql(source, [next(iter(spec["dimensions"]))], [])
+            try:
+                self.backend.query(text + " LIMIT 1", parameters)
+                found[spec["view"]] = ""
+            except Exception as error:
+                found[spec["view"]] = " ".join(str(error).split())[:400]
+        return found
+
+    def grants(self, client_id):
+        """The commands that let the app's service principal read its views."""
+        catalog = self.schema.split(".")[0]
+        views = "\n".join(f"GRANT SELECT ON VIEW {self.schema}.`{s['view']}` TO `{client_id}`;" for s in self.sources.values())
+        return (f"GRANT USE CATALOG ON CATALOG {catalog} TO `{client_id}`;\n"
+                f"GRANT USE SCHEMA ON SCHEMA {self.schema} TO `{client_id}`;\n{views}")
+
     def latest_day(self):
         value = self.backend.query(*self.sql("adherence", [], ["latest_day"])).iloc[0, 0]
         if value is None or pd.isna(value):

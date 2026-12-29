@@ -412,6 +412,24 @@ def page_data(skills, frames, latest, week):
                                for k, v in skills.binding["sources"].items()]), hide_index=True, width="stretch")
 
 
+def access_help(skills, error):
+    """Say which view fails and how to fix it, instead of only that something failed."""
+    st.error("The metric views could not be read, so nothing is flagged.")
+    st.code(" ".join(str(error).split())[:600], language=None, wrap_lines=True)
+    try:
+        views = MetricViews(get_backend(), skills.binding)
+    except Exception:
+        st.write("Attach a SQL warehouse to the app with the key `sql-warehouse`, then deploy again.")
+        return
+    results = views.check_access()
+    st.table(pd.DataFrame([{"Metric view": v, "Result": e or "Can be read"} for v, e in results.items()]).set_index("Metric view"))
+    client = os.getenv("DATABRICKS_CLIENT_ID", "")
+    if any(results.values()) and client:
+        st.write("If a view is missing, install it first. If access is missing, someone who may grant it runs this in the SQL Editor:")
+        st.code(views.grants(client), language="sql")
+        st.write("Then reload this page. No new deployment is needed.")
+
+
 def main():
     skills = get_skills()
     st.title("CAD explorer")
@@ -421,9 +439,7 @@ def main():
         latest, frames = get_frames()
     except Exception as error:
         LOG.exception("metric views not readable")
-        st.error("The metric views could not be read, so nothing is flagged.")
-        st.code(str(error).splitlines()[0][:300])
-        st.write("Check that the CAD views are installed, the app has `SELECT` on them, and a SQL warehouse is attached.")
+        access_help(skills, error)
         st.stop()
     weeks = closed_weeks(frames["adherence"], latest)
     if not weeks:

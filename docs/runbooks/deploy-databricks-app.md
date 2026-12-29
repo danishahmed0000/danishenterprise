@@ -44,7 +44,7 @@ databricks bundle run cad_weekly_review --profile cad
 ## If something fails
 | You see | Do this |
 |---|---|
-| "The metric views could not be read" | Check the views, the grants and the warehouse resource |
+| "The metric views could not be read" | The page lists which view fails. If access is missing, run the commands it prints |
 | `METRIC_VIEW` syntax error | The warehouse must support metric view version 1.1 |
 | Queries 2 or 3 differ | Stop and compare the tables; a load or invoice may be repeated |
 | Decision buttons are grey | Read the reason under them |
