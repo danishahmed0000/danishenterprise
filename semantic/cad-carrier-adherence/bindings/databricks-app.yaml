@@ -21,5 +21,5 @@ sources:
     measures: { offered_loads: offered_loads, accepted_loads: accepted_loads, rejected_loads: rejected_loads, expired_loads: expired_loads }
   cost:
     view: cad_load_cost_metrics
-    dimensions: { week: week_start, lane: lane_id, load: load_id, carrier: carrier_id, equipment: equipment_type_id, is_spot: is_spot, main_carrier: main_carrier_id, rate_check: rate_check }
+    dimensions: { week: week_start, lane: lane_id, load: load_id, carrier: carrier_id, site: origin_site_id, equipment: equipment_type_id, is_spot: is_spot, main_carrier: main_carrier_id, rate_check: rate_check }
     measures: { loads: loads, spot_loads: spot_loads, loads_without_invoice: loads_without_invoice, extra_cost_eur: extra_cost_eur, spot_extra_cost_eur: spot_extra_cost_eur }

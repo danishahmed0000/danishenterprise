@@ -37,7 +37,7 @@ databricks bundle run cad_weekly_review --profile cad
 ## Optional settings, in `apps/cad/app.yaml`
 | Setting | Effect |
 |---|---|
-| `CAD_MODEL` | A model words the findings. The app service principal needs access to it |
+| `CAD_MODEL` | Turns on the AI buttons. The app service principal needs access to the model |
 | `CAD_LEDGER_TABLE` | Records decisions. First run `databricks/ledger/21_…` and the last grant |
 | `CAD_APPROVERS` | Emails of the people who may record a decision |
 
