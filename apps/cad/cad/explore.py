@@ -31,10 +31,9 @@ class Filters:
     steps: list = field(default_factory=list)
     spot_only: bool = False
 
-    @property
-    def text(self):
+    def text(self, name=str):
         parts = [f"site {', '.join(self.sites)}" if self.sites else "",
-                 f"carrier {', '.join(self.carriers)}" if self.carriers else ""]
+                 f"carrier {', '.join(name(c) for c in self.carriers)}" if self.carriers else ""]
         return " and ".join(p for p in parts if p) or "all sites and carriers"
 
 
@@ -115,7 +114,7 @@ def number(value, places=1):
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def stands_out(table, week, earlier, rows, filters):
+def stands_out(table, week, earlier, rows, filters, name=str):
     """Numbered facts about the slice. The advice, and any model, may use only these."""
     out = []
 
@@ -125,14 +124,14 @@ def stands_out(table, week, earlier, rows, filters):
     now = table[table["week"] == week]
     t = totals(now)
     if not t["expected"]:
-        add("none", f"No loads with an allocation for {filters.text} in this week.")
+        add("none", f"No loads with an allocation for {filters.text(name)} in this week.")
     else:
-        add("total", f"Missed {number(t['gap'])} of {number(t['expected'])} expected loads for {filters.text}, a gap of {t['gap_pct']:.0f}%.")
+        add("total", f"Missed {number(t['gap'])} of {number(t['expected'])} expected loads for {filters.text(name)}, a gap of {t['gap_pct']:.0f}%.")
         by = "carrier" if len(filters.sites) == 1 else "site"
         top = now.groupby(by)["gap"].sum().sort_values(ascending=False)
         top = top[top > 0].head(3)
         if len(top) > 1 and t["gap"]:
-            add("top", f"The largest gaps by {by}: " + ", ".join(f"{k} ({number(v)})" for k, v in top.items())
+            add("top", f"The largest gaps by {by}: " + ", ".join(f"{name(k) if by == 'carrier' else k} ({number(v)})" for k, v in top.items())
                 + f". Together {number(100 * top.sum() / t['gap'], 0)}% of the gap.")
         if earlier:
             before = totals(table[table["week"] == earlier])

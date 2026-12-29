@@ -8,7 +8,7 @@ You need `CREATE TABLE` on the schema, the right to grant access, and a SQL ware
 1. **Get the code.** Workspace → Create → Git folder. Paste the repository URL,
    then switch the branch to `CAD`.
 2. **Create the views.** Open each file and run it, in this order:
-   `databricks/base-views/01`, `02`, `03`, then `databricks/metric-views/11`, `12`, `13`.
+   `databricks/reference/05` (carrier names), then `databricks/base-views/01`, `02`, `03`, then `databricks/metric-views/11`, `12`, `13`.
 3. **Check the numbers.** Run `databricks/inspect/03_check_results.sql`. In queries
    2 and 3, both columns must show the same number.
 4. **Create the app.** Compute → Apps → Create app → custom app. Name it
@@ -44,7 +44,7 @@ databricks bundle run cad_weekly_review --profile cad
 ## If something fails
 | You see | Do this |
 |---|---|
-| "The metric views could not be read" | Check the views, the grants and the warehouse resource |
+| "The metric views could not be read" | The page lists which view fails. If access is missing, run the commands it prints |
 | `METRIC_VIEW` syntax error | The warehouse must support metric view version 1.1 |
 | Queries 2 or 3 differ | Stop and compare the tables; a load or invoice may be repeated |
 | Decision buttons are grey | Read the reason under them |

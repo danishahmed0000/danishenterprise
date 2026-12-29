@@ -11,6 +11,10 @@ sources:
     view: transportation_load_metric_view
     dimensions: { load: load_id, lane: lane_id, carrier: carrier_id, equipment: equipment_type_id, is_spot: is_spot, status: load_status, dispatched: dispatch_date }
     measures: {}
+  carriers:                  # a small table, not a metric view: ID and name
+    view: cad_carrier_name
+    dimensions: { id: carrier_id, name: carrier_name }
+    measures: {}
   adherence:
     view: cad_adherence_metrics
     dimensions: { week: week_start, lane: lane_id, carrier: carrier_id, site: origin_site_id, rank: allocation_rank, has_allocation: lane_has_allocation }

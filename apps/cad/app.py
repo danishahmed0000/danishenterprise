@@ -48,6 +48,20 @@ def get_frames():
 
 
 @st.cache_data(ttl=900, show_spinner=False)
+def read_carrier_names():
+    return MetricViews(get_backend(), get_skills().binding).carrier_names()
+
+
+def carrier_names():
+    """Names are for display only, so the app still works with IDs when they cannot be read."""
+    try:
+        return read_carrier_names()
+    except Exception:
+        LOG.exception("carrier names not readable")
+        return {}
+
+
+@st.cache_data(ttl=900, show_spinner=False)
 def get_case_loads(lane, weeks):
     return MetricViews(get_backend(), get_skills().binding).case_loads(lane, weeks)
 
@@ -95,9 +109,9 @@ def case_rows(cases, frames, skills):
 
 def case_table(rows):
     return pd.DataFrame([{
-        "Lane": r["case"].lane, "Carrier": r["case"].carrier, "Status": STATUS[r["case"].status],
+        "Lane": r["case"].lane, "Carrier": r["case"].carrier_name or r["case"].carrier, "Status": STATUS[r["case"].status],
         "Next step": STEP_NAMES[r["step"]], "Missed": round(r["case"].gap_loads, 1), "Spot cost (EUR)": round(r["case"].lane_spot_extra_cost_eur),
-        "Weeks": r["case"].weeks_open, "Case": r["case"].case_id,
+        "Weeks": r["case"].weeks_open, "Carrier ID": r["case"].carrier, "Case": r["case"].case_id,
     } for r in rows])
 
 
@@ -119,7 +133,7 @@ def open_case(case_id):
     st.session_state["case_id"] = case_id
 
 
-def filter_sidebar(frames, weeks):
+def filter_sidebar(frames, weeks, name):
     a = frames["adherence"]
     a = a[a["has_allocation"] & (a["expected_loads"] > 0) & a["week"].isin(weeks)]
     with st.sidebar:
@@ -127,7 +141,7 @@ def filter_sidebar(frames, weeks):
         week = st.selectbox("Closed week", weeks, format_func=week_name, key="f_week")
         filters = Filters(
             sites=st.multiselect("Site", sorted(a["site"].unique()), key="f_sites", placeholder="All sites"),
-            carriers=st.multiselect("Carrier", sorted(a["carrier"].unique()), key="f_carriers", placeholder="All carriers"),
+            carriers=st.multiselect("Carrier", sorted(a["carrier"].unique(), key=name), format_func=name, key="f_carriers", placeholder="All carriers"),
             statuses=st.multiselect("Case status", list(STATUS), format_func=STATUS.get, key="f_statuses", placeholder="All"),
             steps=st.multiselect("Next step", list(STEP_NAMES), format_func=STEP_NAMES.get, key="f_steps", placeholder="All"),
             spot_only=st.toggle("Only cases with spot loads", key="f_spot"))
@@ -156,7 +170,7 @@ def shade(grid):
     return color
 
 
-def page_explorer(skills, frames, rows, filters, week, weeks):
+def page_explorer(skills, frames, rows, filters, week, weeks, name):
     shown = [w for w in weeks if w <= week][:8]
     table = facts_table(frames, shown, filters.sites, filters.carriers)
     earlier = next((w for w in shown if w < week), None)
@@ -187,7 +201,9 @@ def page_explorer(skills, frames, rows, filters, week, weeks):
             st.info("No loads match these filters. Clear a filter to see more.")
         else:
             names = [i for i in grid.index if i != ALL]
-            styled = grid.rename(columns=lambda c: c if isinstance(c, str) else f"{c.day} {c:%b}")
+            styled = grid.rename(columns=lambda c: name(c) if isinstance(c, str) else f"{c.day} {c:%b}")
+            if row == "carrier":
+                styled = styled.rename(index=name)
             label = f"grid-{row}-{column}-{key}-{week}-{'.'.join(filters.sites)}-{'.'.join(filters.carriers)}"
             target = {"site": "f_sites", "carrier": "f_carriers"}.get(row)
             options = {"on_select": lambda: pick(label, names, target), "selection_mode": "single-row", "key": label} if target else {}
@@ -215,7 +231,7 @@ def page_explorer(skills, frames, rows, filters, week, weeks):
             st.info("No cases match these filters.")
 
     with side, st.container(key="advice"):
-        evidence = stands_out(table, week, earlier, rows, filters)
+        evidence = stands_out(table, week, earlier, rows, filters, name)
         steps = advice(rows)
         st.subheader("What stands out")
         for e in evidence:
@@ -229,7 +245,7 @@ def page_explorer(skills, frames, rows, filters, week, weeks):
         if chosen:
             case = chosen["case"]
             st.subheader(f"Lane {case.lane}")
-            st.write(f"Carrier {case.carrier}. {chosen['why']}")
+            st.write(f"Carrier {case.carrier_name or case.carrier}. {chosen['why']}")
             for e in chosen["evidence"]:
                 if e["status"] == "found":
                     st.markdown(f"- {e['text']}")
@@ -272,7 +288,7 @@ def page_actions(skills, rows, frames, week, values, approved, focus):
         st.info("No cases match these filters.")
         return
     ids = [r["case"].case_id for r in todo]
-    names = {r["case"].case_id: f"{r['case'].lane} · {r['case'].carrier}" for r in todo}
+    names = {r["case"].case_id: f"{r['case'].lane} · {r['case'].carrier_name or r['case'].carrier}" for r in todo}
     notes = [f"{STEP_NAMES[r['step']]} · {STATUS[r['case'].status]}" for r in todo]
     if st.session_state.get("case_id") not in ids:
         st.session_state["case_id"] = ids[0]
@@ -287,7 +303,7 @@ def page_actions(skills, rows, frames, week, values, approved, focus):
 
 
 def page_case(skills, case, frames, week, values, approved):
-    st.subheader(f"Lane {case.lane}, carrier {case.carrier}")
+    st.subheader(f"Lane {case.lane}, carrier {case.carrier_label}")
     st.caption(f"{case.case_id} · {STATUS[case.status]} · {case.weeks_open} week{'' if case.weeks_open == 1 else 's'} with a gap")
     evidence, facts = investigate(case, frames, skills.checks, skills.reasons)
     model = os.getenv("CAD_MODEL", "").strip()
@@ -328,8 +344,10 @@ def page_case(skills, case, frames, week, values, approved):
 
     with st.expander("Loads on this lane in the case weeks"):
         try:
+            names = carrier_names()
             loads = get_case_loads(case.lane, tuple(case.weeks))
             loads.insert(1, "this carrier", loads["carrier"] == case.carrier)
+            loads["carrier"] = loads["carrier"].map(lambda c: names.get(c, c))
             st.dataframe(loads, hide_index=True, width="stretch")
         except Exception:
             LOG.exception("load metric view not readable")
@@ -412,6 +430,24 @@ def page_data(skills, frames, latest, week):
                                for k, v in skills.binding["sources"].items()]), hide_index=True, width="stretch")
 
 
+def access_help(skills, error):
+    """Say which view fails and how to fix it, instead of only that something failed."""
+    st.error("The metric views could not be read, so nothing is flagged.")
+    st.code(" ".join(str(error).split())[:600], language=None, wrap_lines=True)
+    try:
+        views = MetricViews(get_backend(), skills.binding)
+    except Exception:
+        st.write("Attach a SQL warehouse to the app with the key `sql-warehouse`, then deploy again.")
+        return
+    results = views.check_access()
+    st.table(pd.DataFrame([{"Metric view": v, "Result": e or "Can be read"} for v, e in results.items()]).set_index("Metric view"))
+    client = os.getenv("DATABRICKS_CLIENT_ID", "")
+    if any(results.values()) and client:
+        st.write("If a view is missing, install it first. If access is missing, someone who may grant it runs this in the SQL Editor:")
+        st.code(views.grants(client), language="sql")
+        st.write("Then reload this page. No new deployment is needed.")
+
+
 def main():
     skills = get_skills()
     st.title("CAD explorer")
@@ -421,27 +457,34 @@ def main():
         latest, frames = get_frames()
     except Exception as error:
         LOG.exception("metric views not readable")
-        st.error("The metric views could not be read, so nothing is flagged.")
-        st.code(str(error).splitlines()[0][:300])
-        st.write("Check that the CAD views are installed, the app has `SELECT` on them, and a SQL warehouse is attached.")
+        access_help(skills, error)
         st.stop()
     weeks = closed_weeks(frames["adherence"], latest)
     if not weeks:
         st.error("No closed week is loaded yet, so nothing is flagged.")
         st.stop()
     rules = skills.rules
-    week, filters = filter_sidebar(frames, weeks)
+    names = carrier_names()
+    if not names:
+        st.caption("Carrier names are not available, so IDs are shown. Install `databricks/reference/05_cad_carrier_name.sql` and give the app access.")
+
+    def name(carrier):
+        return names.get(carrier, carrier)
+
+    week, filters = filter_sidebar(frames, weeks, name)
     values, approved = rule_sidebar(rules)
     if not approved:
         st.caption("⚠ Trial loss rule. The process owner has not approved the values.")
     cases = rank(review(frames["adherence"], frames["cost"], values, week, rules["look_back_weeks"]), rules["focus"]["rank_by"])
+    for case in cases:
+        case.carrier_name = names.get(case.carrier, "")
     site_of = dict(zip(frames["adherence"]["lane"], frames["adherence"]["site"]))
     rows = filter_cases(case_rows(cases, frames, skills), filters, site_of)
     focus = focus_lanes([r["case"] for r in rows], rules["focus"]["lanes_per_week"])
     st.session_state.setdefault("view", VIEWS[0])
     view = st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed") or VIEWS[0]
     if view == "Explorer":
-        page_explorer(skills, frames, rows, filters, week, weeks)
+        page_explorer(skills, frames, rows, filters, week, weeks, name)
     elif view == "Action list":
         page_actions(skills, rows, frames, week, values, approved, focus)
     elif view == "Skills":
