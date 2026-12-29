@@ -79,6 +79,12 @@ python -m pytest -q tools/tests tests
 The tests translate the Databricks SQL to DuckDB and work out each `MEASURE()`
 from the metric view file. This proves the logic, not that Databricks accepts it.
 
+## 9a. Explorer, added on 29 December 2026
+The app gained filters, a heat map and an action list. The layout was chosen
+from three drawn options. Rule-based advice follows every filter; the model runs
+only on a button. Two defects were fixed: long losses keep one case ID, and
+findings refresh with their evidence. 66 tests pass.
+
 ## 10. Install and deploy
 Follow `docs/runbooks/deploy-databricks-app.md`.
 

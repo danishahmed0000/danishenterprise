@@ -93,6 +93,6 @@ class MetricViews:
                                    ["expected_loads", "contract_loads", "spot_loads", "gap_loads", "all_loads"]),
             "tenders": self.read("tenders", ["week", "lane", "carrier", "reason"],
                                  ["offered_loads", "accepted_loads", "rejected_loads", "expired_loads"]),
-            "cost": self.read("cost", ["week", "lane", "main_carrier", "equipment", "is_spot", "rate_check"],
+            "cost": self.read("cost", ["week", "lane", "site", "main_carrier", "equipment", "is_spot", "rate_check"],
                               ["loads", "spot_loads", "loads_without_invoice", "extra_cost_eur", "spot_extra_cost_eur"]),
         }

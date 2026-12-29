@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "apps/cad")]
 import build_app
-from cad import actions, checks, explain, report, rules
+from cad import actions, checks, explain, explore, report, rules
 from cad.data import MetricViews
 from cad.skills import Skills
 from local_warehouse import LocalWarehouse
@@ -120,6 +120,17 @@ def test_case_id_stays_the_same_until_recovery_then_changes():
     assert status(taken, 5).case_id != ids[0]
 
 
+def test_case_id_survives_a_long_loss():
+    taken = [2] * 14
+    assert len({status(taken, i).case_id for i in range(1, 14)}) == 1
+    assert status(taken, 13).weeks_open == 14
+
+
+def test_a_lane_that_stopped_moving_is_dropped():
+    found = rules.review(history([2, 2]), NO_COST, VALUES, W1 + timedelta(weeks=12))
+    assert found == []
+
+
 def test_small_lanes_are_not_judged():
     assert status([0, 0, 0], 2, lane_loads=1) is None
 
@@ -200,6 +211,62 @@ def test_report_escapes_text(reviewed):
     assert "<script>" not in page and "&lt;script&gt;" in page and "Trial rule values" in page
 
 
+# --- slicing ---
+
+SLICE_WEEKS = [date(2026, 1, 12), date(2026, 1, 5), date(2025, 12, 29)]
+
+
+def test_every_slice_adds_up_to_the_same_total(frames):
+    week = SLICE_WEEKS[0]
+    table = explore.facts_table(frames, [week])
+    whole = explore.totals(table)
+    a, c = frames["adherence"], frames["cost"]
+    assert whole["gap"] == pytest.approx(a[(a["week"] == week) & a["has_allocation"]]["gap_loads"].sum())
+    assert whole["spot_eur"] == pytest.approx(c[c["week"] == week]["spot_extra_cost_eur"].sum())
+    for column in ("site", "carrier"):
+        parts = [explore.totals(explore.facts_table(frames, [week], **{column + "s": [v]})) for v in table[column].unique()]
+        for key in ("expected", "gap", "spot_eur"):
+            assert sum(p[key] for p in parts) == pytest.approx(whole[key]), (column, key)
+
+
+@pytest.mark.parametrize("measure", ["gap", "spot_eur", "gap_pct"])
+def test_heat_map_totals_match_the_headline(frames, measure):
+    table = explore.facts_table(frames, SLICE_WEEKS)
+    grid = explore.pivot(table, "site", "week", measure, sort_by=SLICE_WEEKS[0])
+    for week in SLICE_WEEKS:
+        assert grid.at[explore.ALL, week] == pytest.approx(explore.totals(table[table["week"] == week])[measure])
+    assert grid.at[explore.ALL, explore.ALL] == pytest.approx(explore.totals(table)[measure])
+
+
+def test_case_filters(reviewed, frames, skills):
+    rows = [{"case": c, "step": explore.step_key(c, actions.next_step(c, f, e)[0], e), "has_spot": c.lane_spot_extra_cost_eur > 0}
+            for c, e, f in reviewed]
+    site_of = dict(zip(frames["adherence"]["lane"], frames["adherence"]["site"]))
+    keep = lambda **k: explore.filter_cases(rows, explore.Filters(**k), site_of)
+    assert keep() == rows
+    assert {site_of[r["case"].lane] for r in keep(sites=["MAR"])} == {"MAR"}
+    assert {r["step"] for r in keep(steps=["contact-carrier"])} == {"contact-carrier"}
+    assert 0 < len(keep(spot_only=True)) < len(rows)
+    assert keep(sites=["none"]) == []
+
+
+def test_facts_of_a_slice_are_usable_as_evidence(frames):
+    table = explore.facts_table(frames, SLICE_WEEKS)
+    facts = explore.stands_out(table, SLICE_WEEKS[0], SLICE_WEEKS[1], [], explore.Filters())
+    assert [f["id"] for f in facts] == [f"E{i + 1}" for i in range(len(facts))]
+    assert "36.4 of 105" in facts[0]["text"]
+    answer = {"summary": [{"text": f["text"], "evidence": [f["id"]]} for f in facts], "recommendations": [], "open_questions": []}
+    assert explain.problems(answer, facts, explain.SLICE_PARTS) == []
+    answer["recommendations"] = [{"text": "Move 999 loads", "evidence": ["E1"]}]
+    assert explain.problems(answer, facts, explain.SLICE_PARTS)
+
+
+def test_an_empty_slice_says_so(frames):
+    table = explore.facts_table(frames, SLICE_WEEKS, sites=["none"])
+    assert explore.pivot(table, "site", "week", "gap").empty
+    assert explore.stands_out(table, SLICE_WEEKS[0], None, [], explore.Filters(sites=["none"]))[0]["kind"] == "none"
+
+
 # --- actions ---
 
 def test_no_message_when_the_carrier_rejected_nothing(reviewed):
@@ -261,19 +328,92 @@ def test_app_skills_are_current():
 
 # --- the app itself, page by page, on the sample rows ---
 
-def test_app_runs(monkeypatch):
+def open_app(monkeypatch, **env):
     from streamlit.testing.v1 import AppTest
     monkeypatch.setenv("CAD_BACKEND", "local")
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
     app = AppTest.from_file(str(ROOT / "apps/cad/app.py"), default_timeout=90).run()
     assert not app.exception
-    assert app.title[0].value == "CAD weekly review"
-    assert all(b.disabled for b in app.button)
-    case = next(s for s in app.selectbox if s.label == "Case")
-    for option in case.options[:6]:
-        next(s for s in app.selectbox if s.label == "Case").select(option).run()
-        assert not app.exception
-    next(s for s in app.selectbox if s.label == "Closed week").select_index(2).run()
+    return app
+
+
+def metric(app, label):
+    return next(m.value for m in app.metric if m.label == label)
+
+
+def test_explorer_opens_with_the_sample_totals(monkeypatch):
+    app = open_app(monkeypatch)
+    assert app.title[0].value == "CAD explorer"
+    assert (metric(app, "Expected loads"), metric(app, "Missed loads"), metric(app, "Gap")) == ("105", "36.4", "35%")
+    assert metric(app, "Spot cost above contract") == "1,009 EUR"
+    assert next(b for b in app.button if b.label == "Ask AI for a deeper summary").disabled
+
+
+def test_filters_change_the_numbers_and_clear(monkeypatch):
+    app = open_app(monkeypatch)
+    app.multiselect(key="f_sites").set_value(["MAR"]).run()
+    assert not app.exception and metric(app, "Missed loads") == "7.6"
+    app.multiselect(key="f_statuses").set_value(["recovered"]).run()
+    app.toggle(key="f_spot").set_value(True).run()
     assert not app.exception
+    next(b for b in app.button if b.label == "Clear filters").click().run()
+    assert not app.exception and metric(app, "Missed loads") == "36.4"
+
+
+def test_every_view_and_slice_runs(monkeypatch):
+    app = open_app(monkeypatch)
+    for measure in explore.MEASURES:
+        for row in ("Site", "Carrier", "Lane"):
+            app.selectbox(key="x_measure").set_value(measure)
+            app.selectbox(key="x_rows").set_value(row).run()
+            assert not app.exception, (measure, row)
+    for view in ("Action list", "Skills", "Data check"):
+        app.session_state["view"] = view
+        app.run()
+        assert not app.exception, view
+
+
+def test_action_list_opens_every_case_and_decisions_stay_off(monkeypatch):
+    app = open_app(monkeypatch)
+    app.session_state["view"] = "Action list"
+    app.run()
+    cases = app.radio(key="case_id").options
+    ids = list_ids()
+    assert len(cases) == len(ids) == 30
+    for index in (0, 5, 12, 29):
+        app.radio(key="case_id").set_value(ids[index]).run()
+        assert not app.exception
+        assert all(b.disabled for b in app.button if b.label in ("Approve", "Reject"))
+
+
+def list_ids():
+    from cad.rules import rank, review, rule_values
+    s = Skills()
+    f = MetricViews(LocalWarehouse(), s.binding).load_all()
+    values, _ = rule_values(s.rules)
+    return [c.case_id for c in rank(review(f["adherence"], f["cost"], values, date(2026, 1, 12)), s.rules["focus"]["rank_by"]) if c.status != "watch"]
+
+
+def test_the_model_runs_only_on_the_button(monkeypatch):
+    calls = []
+
+    def fake(model, messages):
+        calls.append(model)
+        fact = json.loads(messages[1]["content"])["evidence"][0]
+        return json.dumps({"summary": [{"text": fact["text"], "evidence": [fact["id"]]}], "recommendations": [], "open_questions": []})
+
+    monkeypatch.setattr(explain, "ask_databricks", fake)
+    monkeypatch.setattr(explain.explain_slice, "__defaults__", (fake,))
+    app = open_app(monkeypatch, CAD_MODEL="test-model")
+    app.multiselect(key="f_sites").set_value(["EUS"]).run()
+    assert calls == []
+    app.button(key="ask-ai").click().run()
+    assert not app.exception and calls == ["test-model"]
+    assert any("Written by test-model" in c.value for c in app.caption)
+    app.multiselect(key="f_sites").set_value(["AMI"]).run()
+    assert calls == ["test-model"]
+    assert any("The view changed" in c.value for c in app.caption)
 
 
 def test_app_flags_nothing_when_data_cannot_be_read(monkeypatch):

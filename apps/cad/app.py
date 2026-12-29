@@ -11,7 +11,8 @@ import streamlit as st
 from cad.actions import Ledger, blockers, draft_first_message, next_step
 from cad.checks import investigate
 from cad.data import DatabricksBackend, MetricViews
-from cad.explain import explain
+from cad.explain import explain, explain_slice
+from cad.explore import ALL, MEASURES, STEP_NAMES, Filters, advice, facts_table, filter_cases, pivot, stands_out, step_key, totals
 from cad.report import html
 from cad.rules import closed_weeks, focus_lanes, rank, review, rule_values
 from cad.skills import Skills
@@ -19,9 +20,11 @@ from cad.skills import Skills
 logging.basicConfig(level=logging.INFO)
 LOG = logging.getLogger("cad")
 STATUS = {"new": "New", "open": "Still open", "recovered": "Recovered", "watch": "Watch"}
+VIEWS = ["Explorer", "Action list", "Skills", "Data check"]
 RESULT = {"found": "⚠ Found", "clear": "✓ Clear", "no data": "— No data"}
 
-st.set_page_config(page_title="CAD weekly review", page_icon="🚚", layout="wide")
+st.set_page_config(page_title="CAD explorer", page_icon="🚚", layout="wide")
+st.html("<style>.block-container{padding:2.6rem 2rem 2rem} h1{font-size:2rem!important} h3{font-size:1.3rem!important} .st-key-advice{background:#fff6df;padding:1.1rem 1.2rem 1.3rem;border-radius:6px}</style>")
 
 
 @st.cache_resource
@@ -50,7 +53,7 @@ def get_case_loads(lane, weeks):
 
 
 @st.cache_data(ttl=3600, show_spinner="Wording the findings…")
-def get_findings(case_key, week, values, model, _case, _evidence):
+def get_findings(case_key, week, values, model, evidence_text, _case, _evidence):
     return explain(get_skills(), _case, _evidence, model)
 
 
@@ -61,8 +64,7 @@ def week_name(week):
 
 def rule_sidebar(rules):
     values, approved = rule_values(rules)
-    with st.sidebar:
-        st.header("Loss rule")
+    with st.sidebar, st.expander("Loss rule", expanded=False):
         if approved:
             st.caption("Values approved by the process owner.")
             return values, True
@@ -80,40 +82,220 @@ def rule_sidebar(rules):
     return values, False
 
 
-def page_list(cases, focus):
-    def table(rows):
-        st.dataframe(pd.DataFrame([{
-            "Case": c.case_id, "Lane": c.lane, "Carrier": c.carrier, "Weeks": c.weeks_open,
-            "Expected loads": round(c.expected_loads, 1), "Contract loads": int(c.contract_loads),
-            "Gap (loads)": round(c.gap_loads, 1), "Gap (%)": round(c.gap_pct),
-            "Lane spot extra cost (EUR)": round(c.lane_spot_extra_cost_eur),
-        } for c in rows]), hide_index=True, width="stretch")
+def case_rows(cases, frames, skills):
+    """Each case with its evidence and next step."""
+    rows = []
+    for case in cases:
+        evidence, facts = investigate(case, frames, skills.checks, skills.reasons)
+        skill, why = next_step(case, facts, evidence)
+        rows.append({"case": case, "evidence": evidence, "why": why, "step": step_key(case, skill, evidence),
+                     "has_spot": case.lane_spot_extra_cost_eur > 0})
+    return rows
 
-    for status, help_text in (("new", "Met the rule for the first time this week."),
-                              ("open", "Met the rule in an earlier week and has not recovered."),
-                              ("recovered", "Back within the limit this week.")):
-        rows = [c for c in cases if c.status == status]
-        st.subheader(f"{STATUS[status]} ({len(rows)})")
-        st.caption(help_text)
+
+def case_table(rows):
+    return pd.DataFrame([{
+        "Lane": r["case"].lane, "Carrier": r["case"].carrier, "Status": STATUS[r["case"].status],
+        "Next step": STEP_NAMES[r["step"]], "Missed": round(r["case"].gap_loads, 1), "Spot cost (EUR)": round(r["case"].lane_spot_extra_cost_eur),
+        "Weeks": r["case"].weeks_open, "Case": r["case"].case_id,
+    } for r in rows])
+
+
+def clear_filters():
+    for key in ("f_sites", "f_carriers", "f_statuses", "f_steps"):
+        st.session_state[key] = []
+    st.session_state["f_spot"] = False
+
+
+def pick(table_key, values, filter_key):
+    """A click on a heat map row sets the matching filter."""
+    chosen = st.session_state[table_key].selection.rows
+    if chosen and chosen[0] < len(values):
+        st.session_state[filter_key] = [values[chosen[0]]]
+
+
+def open_case(case_id):
+    st.session_state["view"] = "Action list"
+    st.session_state["case_id"] = case_id
+
+
+def filter_sidebar(frames, weeks):
+    a = frames["adherence"]
+    a = a[a["has_allocation"] & (a["expected_loads"] > 0) & a["week"].isin(weeks)]
+    with st.sidebar:
+        st.header("Filters")
+        week = st.selectbox("Closed week", weeks, format_func=week_name, key="f_week")
+        filters = Filters(
+            sites=st.multiselect("Site", sorted(a["site"].unique()), key="f_sites", placeholder="All sites"),
+            carriers=st.multiselect("Carrier", sorted(a["carrier"].unique()), key="f_carriers", placeholder="All carriers"),
+            statuses=st.multiselect("Case status", list(STATUS), format_func=STATUS.get, key="f_statuses", placeholder="All"),
+            steps=st.multiselect("Next step", list(STEP_NAMES), format_func=STEP_NAMES.get, key="f_steps", placeholder="All"),
+            spot_only=st.toggle("Only cases with spot loads", key="f_spot"))
+        st.button("Clear filters", on_click=clear_filters, width="stretch")
+        st.caption("Status, next step and spot filter the cases. Week, site and carrier filter everything.")
+    return week, filters
+
+
+def shade(grid):
+    """Blue scale by value; the total row and column stay plain."""
+    inner = grid.iloc[:-1, :-1]
+    top = inner.max().max() if not inner.empty else 0
+
+    def color(frame):
+        style = pd.DataFrame("", index=frame.index, columns=frame.columns)
+        for r in frame.index:
+            for c in frame.columns:
+                value = frame.at[r, c]
+                if r == ALL or c == ALL:
+                    style.at[r, c] = "font-weight: 700; background-color: #f1f4fa; color: #152443"
+                elif pd.notna(value) and top:
+                    level = min(int(4 * value / top), 3)
+                    style.at[r, c] = (f"background-color: {('#e3ebf8', '#b9cdec', '#7ea2dc', '#1f4f9c')[level]}; "
+                                      f"color: {'#ffffff' if level == 3 else '#152443'}")
+        return style
+    return color
+
+
+def page_explorer(skills, frames, rows, filters, week, weeks):
+    shown = [w for w in weeks if w <= week][:8]
+    table = facts_table(frames, shown, filters.sites, filters.carriers)
+    earlier = next((w for w in shown if w < week), None)
+    now, before = totals(table[table["week"] == week]), totals(table[table["week"] == earlier]) if earlier else None
+
+    def change(key, places=1, unit=""):
+        if not before or now[key] is None or before[key] is None:
+            return None
+        return f"{now[key] - before[key]:+.{places}f}{unit} vs week before"
+
+    main, side = st.columns([2.1, 1], gap="medium")
+    with main:
+        a, b, c, d = st.columns(4)
+        a.metric("Expected loads", f"{now['expected']:.0f}", change("expected", 0), delta_color="off")
+        b.metric("Missed loads", f"{now['gap']:.1f}", change("gap"), delta_color="inverse")
+        c.metric("Gap", "–" if now["gap_pct"] is None else f"{now['gap_pct']:.0f}%", change("gap_pct", 0, " pts"), delta_color="inverse")
+        d.metric("Spot cost above contract", f"{now['spot_eur']:,.0f} EUR", change("spot_eur", 0), delta_color="inverse")
+
+        x, y, z = st.columns(3)
+        measure = x.selectbox("Show", list(MEASURES), key="x_measure")
+        row = y.selectbox("Rows", ["Site", "Carrier", "Lane"], key="x_rows").lower()
+        column = z.selectbox("Columns", [c for c in ("Week", "Carrier", "Site") if c.lower() != row], key="x_columns").lower()
+        key, title = MEASURES[measure]
+        source = table if column == "week" else table[table["week"] == week]
+        grid = pivot(source, row, column, key, sort_by=week)
+        st.subheader(title)
+        if grid.empty:
+            st.info("No loads match these filters. Clear a filter to see more.")
+        else:
+            names = [i for i in grid.index if i != ALL]
+            styled = grid.rename(columns=lambda c: c if isinstance(c, str) else f"{c.day} {c:%b}")
+            label = f"grid-{row}-{column}-{key}-{week}-{'.'.join(filters.sites)}-{'.'.join(filters.carriers)}"
+            target = {"site": "f_sites", "carrier": "f_carriers"}.get(row)
+            options = {"on_select": lambda: pick(label, names, target), "selection_mode": "single-row", "key": label} if target else {}
+            st.dataframe(styled.style.apply(shade(grid), axis=None).format("{:.0f}" if key != "gap" else "{:.1f}", na_rep=""), placeholder="",
+                         width="stretch", height=min(35 * (len(grid) + 1) + 3, 460), **options)
+            st.caption(("Weeks by their Monday. " if column == "week" else f"{week_name(week)}. ")
+                       + (f"Select a {row} on the left edge to filter the page. " if target else "") + "Darker means more.")
+        with st.expander("Expected and taken loads by week"):
+            by_week = table.groupby("week")[["expected", "taken"]].sum().reset_index()
+            by_week["Week of"] = by_week["week"].map(lambda w: f"{w:%Y-%m-%d}")
+            st.bar_chart(by_week.rename(columns={"expected": "Expected", "taken": "Taken at contract"}), x="Week of",
+                         y=["Expected", "Taken at contract"], stack=False, color=["#b9cdec", "#152443"], y_label="Loads")
+
+        st.subheader(f"Cases in this view ({len(rows)})")
+        chosen = None
         if rows:
-            table(rows)
-    watch = [c for c in cases if c.status == "watch"]
-    with st.expander(f"Watch ({len(watch)}): a gap this week, but not for enough weeks yet"):
-        if watch:
-            table(watch)
-    if focus:
-        st.info("Start with: " + ", ".join(focus))
-    st.caption("Lane spot extra cost belongs to the lane. Do not add it up when a lane has two cases.")
+            listing = case_table(rows)
+            event = st.dataframe(listing, hide_index=True, width="stretch", height=min(35 * (len(rows) + 1) + 3, 420),
+                                 on_select="rerun", selection_mode="single-row", key=f"cases-{week}-{len(rows)}-{filters}")
+            picked = event.selection.rows
+            chosen = rows[picked[0]] if picked and picked[0] < len(rows) else rows[0]
+            st.caption("Spot cost is for the whole lane in the case weeks. Do not add it up when a lane has two cases.")
+            st.download_button("Download these cases (CSV)", listing.to_csv(index=False), f"cad-cases-{week}.csv", "text/csv")
+        else:
+            st.info("No cases match these filters.")
+
+    with side, st.container(key="advice"):
+        evidence = stands_out(table, week, earlier, rows, filters)
+        steps = advice(rows)
+        st.subheader("What stands out")
+        for e in evidence:
+            st.markdown(f"- {e['text']} [{e['id']}]")
+        if steps:
+            st.subheader("Recommended next")
+            for s in steps:
+                st.markdown(f"**{s['title']}** ({s['count']})  \n" + ", ".join(s["lanes"]))
+        st.caption("Set by rules from the data on screen. It changes with every filter.")
+        ai_summary(skills, evidence, steps)
+        if chosen:
+            case = chosen["case"]
+            st.subheader(f"Lane {case.lane}")
+            st.write(f"Carrier {case.carrier}. {chosen['why']}")
+            for e in chosen["evidence"]:
+                if e["status"] == "found":
+                    st.markdown(f"- {e['text']}")
+            st.button("Open this case", on_click=open_case, args=(case.case_id,), type="primary", key="open-case")
 
 
-def page_case(skills, cases, frames, week, values, approved):
-    options = [c for c in cases if c.status != "watch"] or cases
-    if not options:
-        st.info("No cases this week.")
+def ai_summary(skills, evidence, steps):
+    """The model runs only on this button, never on a filter change."""
+    model = os.getenv("CAD_MODEL", "").strip()
+    wanted = (model, tuple(e["text"] for e in evidence), tuple((s["title"], s["count"]) for s in steps))
+    if st.button("Ask AI for a deeper summary", disabled=not model, key="ask-ai"):
+        listed = [{"step": s["title"], "cases": s["count"], "lanes": s["lanes"]} for s in steps]
+        with st.spinner("Asking the model…"):
+            st.session_state["ai"] = (wanted, *explain_slice(skills, evidence, listed, model))
+    if not model:
+        st.caption("Off: no model is set (CAD_MODEL in app.yaml).")
+    saved = st.session_state.get("ai")
+    if not saved:
         return
-    case = st.selectbox("Case", options, format_func=lambda c: f"{STATUS[c.status]} · {c.lane} · carrier {c.carrier}")
+    if saved[0] != wanted:
+        st.caption("The view changed. Ask again for a new AI summary.")
+        return
+    answer, note = saved[1], saved[2]
+    if answer:
+        with st.container(border=True):
+            for item in answer["summary"]:
+                st.markdown(f"{item['text']} [{', '.join(item['evidence'])}]")
+            if answer["recommendations"]:
+                st.markdown("**Recommended by AI**")
+                for item in answer["recommendations"]:
+                    st.markdown(f"- {item['text']} [{', '.join(item['evidence'])}]")
+            for question in answer["open_questions"]:
+                st.markdown(f"- Open: {question}")
+    st.caption(note + (" AI can be wrong: check before you act." if answer else ""))
+
+
+def page_actions(skills, rows, frames, week, values, approved, focus):
+    todo = [r for r in rows if r["case"].status != "watch"]
+    if not todo:
+        st.info("No cases match these filters.")
+        return
+    ids = [r["case"].case_id for r in todo]
+    names = {r["case"].case_id: f"{r['case'].lane} · {r['case'].carrier}" for r in todo}
+    notes = [f"{STEP_NAMES[r['step']]} · {STATUS[r['case'].status]}" for r in todo]
+    if st.session_state.get("case_id") not in ids:
+        st.session_state["case_id"] = ids[0]
+    left, right = st.columns([1, 1.9], gap="large")
+    with left:
+        st.subheader(f"To do ({len(todo)})")
+        st.caption("Most spot cost first. " + ("Start with: " + ", ".join(focus) if focus else ""))
+        with st.container(height=820, border=False):
+            st.radio("Cases", ids, format_func=names.get, captions=notes, key="case_id", label_visibility="collapsed")
+    with right, st.container(height=900, border=False):
+        page_case(skills, next(r["case"] for r in todo if r["case"].case_id == st.session_state["case_id"]), frames, week, values, approved)
+
+
+def page_case(skills, case, frames, week, values, approved):
+    st.subheader(f"Lane {case.lane}, carrier {case.carrier}")
+    st.caption(f"{case.case_id} · {STATUS[case.status]} · {case.weeks_open} week{'' if case.weeks_open == 1 else 's'} with a gap")
     evidence, facts = investigate(case, frames, skills.checks, skills.reasons)
-    findings, wording = get_findings(case.case_id, week, tuple(values.items()), os.getenv("CAD_MODEL", "").strip(), case, evidence)
+    model = os.getenv("CAD_MODEL", "").strip()
+    asked = st.session_state.setdefault("worded", set())
+    if model and case.case_id not in asked and st.button("Ask AI to word this case", key=f"word-{case.case_id}"):
+        asked.add(case.case_id)
+    findings, wording = get_findings(case.case_id, week, tuple(values.items()), model if case.case_id in asked else "",
+                                     tuple(e["text"] for e in evidence), case, evidence)
     skill, why = next_step(case, facts, evidence)
 
     a, b, c, d = st.columns(4)
@@ -232,7 +414,7 @@ def page_data(skills, frames, latest, week):
 
 def main():
     skills = get_skills()
-    st.title("CAD weekly review")
+    st.title("CAD explorer")
     if os.getenv("CAD_BACKEND") == "local":
         st.warning("Running on the sample rows in the repository, not on Databricks.")
     try:
@@ -248,20 +430,23 @@ def main():
         st.error("No closed week is loaded yet, so nothing is flagged.")
         st.stop()
     rules = skills.rules
+    week, filters = filter_sidebar(frames, weeks)
     values, approved = rule_sidebar(rules)
-    week = st.selectbox("Closed week", weeks, format_func=week_name)
     if not approved:
-        st.warning("Trial rule values. The process owner has not approved them.")
+        st.caption("⚠ Trial loss rule. The process owner has not approved the values.")
     cases = rank(review(frames["adherence"], frames["cost"], values, week, rules["look_back_weeks"]), rules["focus"]["rank_by"])
-    focus = focus_lanes(cases, rules["focus"]["lanes_per_week"])
-    tabs = st.tabs(["This week", "One case", "Skills", "Data check"])
-    with tabs[0]:
-        page_list(cases, focus)
-    with tabs[1]:
-        page_case(skills, cases, frames, week, values, approved)
-    with tabs[2]:
+    site_of = dict(zip(frames["adherence"]["lane"], frames["adherence"]["site"]))
+    rows = filter_cases(case_rows(cases, frames, skills), filters, site_of)
+    focus = focus_lanes([r["case"] for r in rows], rules["focus"]["lanes_per_week"])
+    st.session_state.setdefault("view", VIEWS[0])
+    view = st.segmented_control("View", VIEWS, key="view", label_visibility="collapsed") or VIEWS[0]
+    if view == "Explorer":
+        page_explorer(skills, frames, rows, filters, week, weeks)
+    elif view == "Action list":
+        page_actions(skills, rows, frames, week, values, approved, focus)
+    elif view == "Skills":
         page_skills(skills)
-    with tabs[3]:
+    else:
         page_data(skills, frames, latest, week)
 
 
